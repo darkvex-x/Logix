@@ -1,0 +1,54 @@
+.button{ 
+    display: inline-flex;
+    align-items: center; 
+    justify-content: center; 
+    gap: .5rem; 
+    min-height: 2.85rem; 
+    padding: .7rem 1.05rem; 
+    font: inherit; 
+    font-weight: 750; 
+    color: var(--button-text); 
+    background: var(--button-bg); 
+    border: 1px solid transparent; 
+    border-radius: .8rem; 
+    cursor: pointer; 
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease; 
+}
+
+.button:hover:not(:disabled) { 
+    transform: translateY(-2px); 
+    box-shadow: 0 .7rem 1.5rem var(--button-shadow); 
+}
+
+.button:focus-visible { 
+    outline: 3px solid var(--focus); 
+    outline-offset: 2px; 
+}
+
+.button:disabled { 
+    opacity: .5; 
+    cursor: not-allowed; 
+}
+.button--primary { 
+    --button-bg: var(--primary); 
+    --button-text: white; 
+    --button-shadow: rgba(94, 80, 212, .25); 
+}
+
+.button--secondary { 
+    --button-bg: var(--surface); 
+    --button-text: var(--text); 
+    --button-shadow: rgba(29, 35, 73, .12); 
+    border-color: var(--border); 
+}
+
+.button--ghost { 
+    --button-bg: transparent; 
+    --button-text: var(--text); 
+}
+
+.button--danger { 
+    --button-bg: #dc526d; 
+    --button-text: white; 
+    --button-shadow: rgba(220, 82, 109, .22); 
+}

@@ -1,0 +1,46 @@
+.quiz-header { 
+    margin-bottom: 1.5rem; text-align: left; 
+}
+
+.quiz-header__eyebrow { 
+    margin-bottom: 0.25rem; 
+    color: #7367f0; 
+    font-size: 0.82rem; 
+    font-weight: 800; 
+    letter-spacing: 0.08em; 
+    text-transform: uppercase; 
+}
+
+.quiz-header h1 { 
+    margin: 0; 
+    color: #20233e; 
+    font-size: clamp(1.65rem, 5vw, 2.25rem); 
+}
+
+.quiz-header__stats { 
+    display: flex; 
+    justify-content: space-between; 
+    gap: 0.75rem; 
+    margin: 1.25rem 0 0.7rem; 
+    color: #6b7187; 
+    font-size: 0.9rem; 
+}
+
+.quiz-header__stats strong { 
+    color: #282c46; 
+}
+
+.quiz-header__progress { 
+    height: 0.55rem; 
+    overflow: hidden; 
+    background: #e9eaf2; 
+    border-radius: 999px; 
+}
+
+.quiz-header__progress span { 
+    display: block; 
+    height: 100%; 
+    background: linear-gradient(90deg, #7367f0, #9b8cff); 
+    border-radius: inherit; 
+    transition: width 240ms ease; 
+}

@@ -1,0 +1,20 @@
+.loader { 
+    display: grid; 
+    min-height: 10rem; 
+    place-items: center; 
+}
+
+.loader span:first-child { 
+    width: 2.2rem; 
+    height: 2.2rem; 
+    border: .25rem solid var(--border); 
+    border-top-color: var(--primary); 
+    border-radius: 50%; 
+    animation: spin .8s linear infinite; 
+} 
+
+@keyframes spin { 
+    to { 
+        transform: rotate(360deg); 
+    } 
+}

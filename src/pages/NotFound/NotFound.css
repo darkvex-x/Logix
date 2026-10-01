@@ -1,0 +1,22 @@
+.not-found{
+    display:grid;
+    min-height:65vh;
+    place-content:center;
+    padding:2rem;
+    text-align:center
+}
+
+.not-found h1{
+    max-width:10ch;
+    margin:.3rem auto 1rem;
+    font-size:clamp(2.7rem,8vw,5rem);
+    line-height:.95;letter-spacing:-.08em
+}
+
+.not-found p:not(.eyebrow){
+    margin:0 0 1.5rem;color:var(--text-muted)
+}
+
+.not-found a{
+    text-decoration:none
+}

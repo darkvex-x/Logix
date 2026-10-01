@@ -1,10 +1,11 @@
 import AppRoutes from "./routes/AppRoutes";
 import { QuizProvider } from "./context/QuizContext";
 function App() {
-  return 
-  <QuizProvider>
-    <AppRoutes />
-  </QuizProvider>;
+  return (
+    <QuizProvider>
+      <AppRoutes />
+    </QuizProvider>
+  );
 }
 
 export default App;

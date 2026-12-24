@@ -1,0 +1,64 @@
+.auth-page {
+  display: grid;
+  place-items: center;
+  min-height: calc(100vh - 10rem);
+  padding: 3rem 1rem;
+}
+
+.auth-card {
+  width: min(100%, 32rem);
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  background: rgba(255, 255, 255, 0.72);
+  border: 2px solid #1d1a22;
+  border-radius: 1.3rem;
+  box-shadow: 0 8px 0 #1d1a22;
+}
+
+.auth-card h1 {
+  margin: 0.4rem 0 1.5rem;
+  color: #191521;
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.05;
+  letter-spacing: -0.06em;
+}
+
+.auth-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.auth-form label {
+  display: grid;
+  gap: 0.45rem;
+  color: #191521;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.auth-form input {
+  width: 100%;
+  padding: 0.85rem 0.9rem;
+  color: #191521;
+  background: #fff;
+  border: 2px solid #1d1a22;
+  border-radius: 0.8rem;
+  font: inherit;
+}
+
+.auth-form input:focus {
+  outline: 3px solid rgba(104, 85, 216, 0.24);
+  border-color: #6855d8;
+}
+
+.auth-meta {
+  margin-top: 1.2rem;
+  color: #4d4659;
+}
+
+.auth-meta a {
+  color: #6855d8;
+  font-weight: 800;
+  text-decoration: none;
+}

@@ -5,21 +5,27 @@ import Quiz from "../pages/Quiz/Quiz";
 import Result from "../pages/Result/Result";
 import About from "../pages/About/About";
 import Contact from "../pages/Contact/Contact";
+import Login from "../pages/Login/Login";
+import Signup from "../pages/Signup/Signup";
+import Dashboard from "../pages/Dashboard/Dashboard";
 import NotFound from "../pages/NotFound/NotFound";
 
-function AppRoutes(){
+function AppRoutes() {
   return (
     <BrowserRouter>
-        <Routes>
-          <Route element={<MainLayout/>}>
-          <Route path="/" element={<Landing/>}/>
-          <Route path="/quiz" element={<Quiz/>}/>
-          <Route path="/result" element={<Result/>}/>
-          <Route path="/about" element={<About/>}/>
-          <Route path="/contact" element={<Contact/>}/>
-          <Route path="*" element={<NotFound/>}/>
-          </Route>
-        </Routes>
+      <Routes>
+        <Route element={<MainLayout />}>
+          <Route path="/" element={<Landing />} />
+          <Route path="/quiz" element={<Quiz />} />
+          <Route path="/result" element={<Result />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
     </BrowserRouter>
   );
 }

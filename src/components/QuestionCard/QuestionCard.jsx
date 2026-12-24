@@ -2,50 +2,108 @@ import { useQuizPreferences } from "../../context/QuizContext";
 import Button from "../Button/Button";
 import "./QuestionCard.css";
 
-function QuestionCard({ question, selectedOption, isSubmitted, onSelectOption, onSubmit }) { 
-    const { bookmarks, toggleBookmark } = useQuizPreferences(); 
-    const isCorrect = selectedOption === question.correctAnswer; 
-    const state = (option) => !isSubmitted ? (option === selectedOption ? "is-selected" : "") : option === question.correctAnswer ? "is-correct" : option === selectedOption ? "is-incorrect" : ""; 
-return <article className="question-card" aria-labelledby={`question-${question.id}`}>
-    <div className="question-card__meta">
+function QuestionCard({
+  question,
+  questionNumber,
+  selectedOption,
+  isSubmitted,
+  onSelectOption,
+  onSubmit,
+}) {
+  const { bookmarks, toggleBookmark } = useQuizPreferences();
+  const isCorrect = selectedOption === question.correctAnswer;
+  const isSkipped = isSubmitted && !selectedOption;
+  const optionState = (option) => {
+    if (!isSubmitted) return option === selectedOption ? "is-selected" : "";
+    if (option === question.correctAnswer) return "is-correct";
+    return option === selectedOption ? "is-incorrect" : "";
+  };
+
+  return (
+    <article
+      className="question-card"
+      aria-labelledby={`question-${question.id}`}
+    >
+      <div className="question-card__meta">
+        <span className="question-card__number">Question {questionNumber}</span>
         <span className="question-card__tag">{question.category}</span>
-        <span className={`question-card__difficulty question-card__difficulty--${question.difficulty.toLowerCase()}`}>{question.difficulty}</span>
-        <button className="bookmark" type="button" onClick={() => toggleBookmark(question.id)} aria-label="Bookmark question" aria-pressed={bookmarks.includes(question.id)}>{bookmarks.includes(question.id) ? "★" : "☆"}</button>
-    </div>
-    <h2 id={`question-${question.id}`} className="question-card__title">{question.question}</h2>
-    <div className="question-card__options" role="radiogroup" aria-label="Answer options">
-        {question.options.map((option,index)=>
-        <button key={option} type="button" className={`answer-option ${state(option)}`} onClick={() => onSelectOption(option)} disabled={isSubmitted} role="radio" aria-checked={selectedOption===option}>
+        <span
+          className={`question-card__difficulty question-card__difficulty--${question.difficulty.toLowerCase()}`}
+        >
+          {question.difficulty}
+        </span>
+        <span className="question-card__points">{question.points} pts</span>
+        <button
+          className="bookmark"
+          type="button"
+          onClick={() => toggleBookmark(question.id)}
+          aria-label={
+            bookmarks.includes(question.id)
+              ? "Remove bookmark"
+              : "Bookmark question"
+          }
+          aria-pressed={bookmarks.includes(question.id)}
+        >
+          {bookmarks.includes(question.id) ? "★" : "☆"}
+        </button>
+      </div>
+      <h2 id={`question-${question.id}`} className="question-card__title">
+        {question.question}
+      </h2>
+      <div
+        className="question-card__options"
+        role="group"
+        aria-label="Answer options"
+      >
+        {question.options.map((option, index) => (
+          <button
+            key={option}
+            type="button"
+            className={`answer-option ${optionState(option)}`}
+            onClick={() => onSelectOption(option)}
+            disabled={isSubmitted}
+            aria-pressed={selectedOption === option}
+          >
             <span className="answer-option__label">
-                {String.fromCharCode(65+index)}
+              {String.fromCharCode(65 + index)}
             </span>
             <span>{option}</span>
-        </button>
-    )
-    }
-    </div>
-    {!isSubmitted?
-        <Button className="question-card__submit" type="button" onClick={onSubmit} disabled={!selectedOption}>
-        Check answer
-        </Button>:
-       <section className={`answer-feedback ${isCorrect?"answer-feedback--correct":"answer-feedback--incorrect"}`} aria-live="polite">
+          </button>
+        ))}
+      </div>
+      {!isSubmitted ? (
+        <Button
+          className="question-card__submit"
+          type="button"
+          onClick={onSubmit}
+          disabled={!selectedOption}
+        >
+          Check answer
+        </Button>
+      ) : (
+        <section
+          className={`answer-feedback ${isSkipped ? "answer-feedback--skipped" : isCorrect ? "answer-feedback--correct" : "answer-feedback--incorrect"}`}
+          aria-live="polite"
+        >
           <h3>
-            {isCorrect?"Correct — great reasoning!":"Not quite — keep going."}
+            {isSkipped
+              ? "Skipped for now"
+              : isCorrect
+                ? "Correct — great reasoning!"
+                : "Not quite — keep going."}
           </h3>
-          {!isCorrect&&
+          {!isCorrect && !isSkipped && (
             <p>
-              <strong>Correct answer:</strong> 
-              {question.correctAnswer}
+              <strong>Correct answer:</strong> {question.correctAnswer}
             </p>
-          }
+          )}
           <p>
-            <strong>Why:</strong> 
-            {question.explanation}
+            <strong>Why:</strong> {question.explanation}
           </p>
-            
-       </section>
-    }
-</article>; 
+        </section>
+      )}
+    </article>
+  );
 }
 
 export default QuestionCard;

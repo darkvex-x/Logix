@@ -1,22 +1,31 @@
-.not-found{
-    display:grid;
-    min-height:65vh;
-    place-content:center;
-    padding:2rem;
-    text-align:center
+.not-found {
+  display: grid;
+  width: min(100% - 2rem, 42rem);
+  min-height: 65vh;
+  place-content: center;
+  margin: 3rem auto;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.7);
+  border: 2px solid #1d1a22;
+  border-radius: 1.5rem;
+  box-shadow: 0 7px 0 #1d1a22;
 }
 
-.not-found h1{
-    max-width:10ch;
-    margin:.3rem auto 1rem;
-    font-size:clamp(2.7rem,8vw,5rem);
-    line-height:.95;letter-spacing:-.08em
+.not-found h1 {
+  max-width: 10ch;
+  margin: 0.3rem auto 1rem;
+  color: #191521;
+  font-size: clamp(2.7rem, 8vw, 5rem);
+  line-height: 0.95;
+  letter-spacing: -0.08em;
 }
 
-.not-found p:not(.eyebrow){
-    margin:0 0 1.5rem;color:var(--text-muted)
+.not-found p:not(.eyebrow) {
+  margin: 0 0 1.5rem;
+  color: #4d4659;
 }
 
-.not-found a{
-    text-decoration:none
+.not-found a {
+  text-decoration: none;
 }

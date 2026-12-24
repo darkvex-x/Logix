@@ -7,21 +7,58 @@ function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const { theme, toggleTheme } = useQuizPreferences();
   const closeMenu = () => setIsOpen(false);
-  return <header className="navbar">
+
+  return (
+    <header className="navbar">
       <Link className="navbar__brand" to="/" onClick={closeMenu}>
-      LOGIX
-      <span>●</span>
+        LOGIX
+        <span>●</span>
       </Link>
-      <button className="navbar__menu" type="button" onClick={() => setIsOpen((open) => !open)} aria-expanded={isOpen} aria-label="Toggle navigation">☰</button>
-    <nav className={isOpen ? "navbar__links navbar__links--open" : "navbar__links"}>
-      <NavLink to="/" end onClick={closeMenu}>Home</NavLink>
-      <NavLink to="/quiz" onClick={closeMenu}>Practice</NavLink>
-      <NavLink to="/about" onClick={closeMenu}>About</NavLink>
-      <NavLink to="/contact" onClick={closeMenu}>Contact</NavLink>
-      <button type="button" className="navbar__theme" onClick={toggleTheme} aria-label="Toggle colour theme">{theme === "light" ? "◐" : "☀"}</button>
-      <Link className="navbar__cta" to="/quiz" onClick={closeMenu}>Start quiz</Link>
-    </nav>
-  </header>;
+
+      <button
+        className="navbar__menu"
+        type="button"
+        onClick={() => setIsOpen((open) => !open)}
+        aria-expanded={isOpen}
+        aria-label="Toggle navigation"
+      >
+        ☰
+      </button>
+
+      <nav
+        className={
+          isOpen ? "navbar__links navbar__links--open" : "navbar__links"
+        }
+      >
+        <NavLink to="/" end onClick={closeMenu}>
+          Home
+        </NavLink>
+        <NavLink to="/quiz" onClick={closeMenu}>
+          Practice
+        </NavLink>
+        <NavLink to="/about" onClick={closeMenu}>
+          About
+        </NavLink>
+        <NavLink to="/contact" onClick={closeMenu}>
+          Contact
+        </NavLink>
+      </nav>
+
+      <button
+        type="button"
+        className="navbar__theme"
+        onClick={toggleTheme}
+        aria-label="Toggle colour theme"
+        title="Toggle theme"
+      >
+        {theme === "light" ? "☾" : "☀"}
+      </button>
+
+      <Link className="navbar__cta" to="/quiz" onClick={closeMenu}>
+        Start quiz
+      </Link>
+    </header>
+  );
 }
 
 export default Navbar;

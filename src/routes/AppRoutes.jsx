@@ -1,7 +1,7 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import MainLayout from "../layouts/MainLayout";
 import Home from "../pages/Home/Home";
-import Landing from "../pages/Landing/Landing";
+import Crux from "../pages/Crux/Crux";
 import Quiz from "../pages/Quiz/Quiz";
 import Result from "../pages/Result/Result";
 import About from "../pages/About/About";
@@ -17,7 +17,8 @@ function AppRoutes() {
       <Routes>
         <Route element={<MainLayout />}>
           <Route path="/" element={<Home />} />
-          <Route path="/questions" element={<Landing />} />
+          <Route path="/crux" element={<Crux />} />
+          <Route path="/questions" element={<Navigate to="/crux" replace />} />
           <Route path="/quiz" element={<Quiz />} />
           <Route path="/result" element={<Result />} />
           <Route path="/about" element={<About />} />

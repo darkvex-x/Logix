@@ -28,8 +28,8 @@ function Home() {
           notice patterns, and grow more confident at your own pace.
         </p>
         <div className="home-actions">
-          <Link className="home-action home-action--primary" to="/questions">
-            Browse questions <span aria-hidden="true">↗</span>
+          <Link className="home-action home-action--primary" to="/crux">
+            Explore Crux <span aria-hidden="true">↗</span>
           </Link>
           <Link className="home-action home-action--secondary" to="/quiz">
             Start a quiz <span aria-hidden="true">→</span>

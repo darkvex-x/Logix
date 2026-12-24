@@ -187,6 +187,19 @@
   background: #fff;
 }
 
+[data-theme="dark"] .question-card__tag,
+[data-theme="dark"] .question-card__difficulty,
+[data-theme="dark"] .question-card__points,
+[data-theme="dark"] .bookmark,
+[data-theme="dark"] .answer-option,
+[data-theme="dark"] .answer-feedback--skipped {
+  background: var(--surface);
+}
+
+[data-theme="dark"] .answer-option:hover:not(:disabled) {
+  background: var(--surface-muted);
+}
+
 @media (max-width: 420px) {
   .question-card__meta {
     gap: 0.35rem;

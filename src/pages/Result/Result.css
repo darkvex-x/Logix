@@ -16,6 +16,20 @@
   background: var(--bg);
 }
 
+[data-theme="dark"] .result-page {
+  --bg: #171625;
+  --surface: #241f35;
+  --surface-muted: #302a45;
+  --text: #e8e3f3;
+  --text-muted: #c0b8d1;
+  --heading: #f6f1ff;
+  --primary: #b09aff;
+  --primary-soft: #352d4e;
+  --border: #665b7c;
+  --focus: rgba(187, 163, 255, 0.6);
+  --shadow: 7px 7px 0 #100e1b;
+}
+
 .result-card {
   width: min(100%, 52rem);
   margin: auto;

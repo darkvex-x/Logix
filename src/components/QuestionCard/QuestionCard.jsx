@@ -6,16 +6,18 @@ function QuestionCard({
   question,
   questionNumber,
   selectedOption,
-  isSubmitted,
+  feedback,
+  isSubmitting,
   onSelectOption,
   onSubmit,
 }) {
   const { bookmarks, toggleBookmark } = useQuizPreferences();
-  const isCorrect = selectedOption === question.correctAnswer;
-  const isSkipped = isSubmitted && !selectedOption;
+  const isSubmitted = Boolean(feedback);
+  const isCorrect = Boolean(feedback?.isCorrect);
+  const isSkipped = Boolean(feedback?.skipped);
   const optionState = (option) => {
     if (!isSubmitted) return option === selectedOption ? "is-selected" : "";
-    if (option === question.correctAnswer) return "is-correct";
+    if (option === feedback.correctAnswer) return "is-correct";
     return option === selectedOption ? "is-incorrect" : "";
   };
 
@@ -76,9 +78,9 @@ function QuestionCard({
           className="question-card__submit"
           type="button"
           onClick={onSubmit}
-          disabled={!selectedOption}
+          disabled={!selectedOption || isSubmitting}
         >
-          Check answer
+          {isSubmitting ? "Checking…" : "Check answer"}
         </Button>
       ) : (
         <section
@@ -94,12 +96,14 @@ function QuestionCard({
           </h3>
           {!isCorrect && !isSkipped && (
             <p>
-              <strong>Correct answer:</strong> {question.correctAnswer}
+              <strong>Correct answer:</strong> {feedback.correctAnswer}
             </p>
           )}
-          <p>
-            <strong>Why:</strong> {question.explanation}
-          </p>
+          {feedback.explanation && (
+            <p>
+              <strong>Why:</strong> {feedback.explanation}
+            </p>
+          )}
         </section>
       )}
     </article>

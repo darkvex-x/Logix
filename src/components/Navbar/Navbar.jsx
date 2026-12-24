@@ -33,6 +33,9 @@ function Navbar() {
         <NavLink to="/" end onClick={closeMenu}>
           Home
         </NavLink>
+        <NavLink to="/questions" onClick={closeMenu}>
+          Questions
+        </NavLink>
         <NavLink to="/quiz" onClick={closeMenu}>
           Practice
         </NavLink>

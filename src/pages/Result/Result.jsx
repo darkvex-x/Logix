@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { apiRequest } from "../../api";
 import { useQuizPreferences } from "../../context/QuizContext";
 import Button from "../../components/Button/Button";
 import { formatTime, getPerformance } from "../../utils/quiz";
@@ -10,8 +11,13 @@ function Result() {
   const navigate = useNavigate();
   const { saveBestScore } = useQuizPreferences();
   const [review, setReview] = useState(false);
+  const [restoredResult, setRestoredResult] = useState(null);
+  const [restoreError, setRestoreError] = useState("");
+  const [loading, setLoading] = useState(!location.state?.result);
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
   const lastSavedResult = useRef(null);
-  const result = location.state?.result;
+  const result = location.state?.result || restoredResult;
+  const isLoading = loading && !location.state?.result;
   const stats = result?.stats;
   const hasResult =
     Array.isArray(result?.questions) &&
@@ -21,6 +27,24 @@ function Result() {
   const performance = hasResult ? getPerformance(stats.percentage) : null;
 
   useEffect(() => {
+    let cancelled = false;
+    if (location.state?.result) return () => { cancelled = true; };
+    apiRequest("/api/quizzes/current")
+      .then(({ attempt }) => {
+        if (!cancelled && attempt?.status === "finished") setRestoredResult(attempt.result);
+      })
+      .catch((requestError) => {
+        if (!cancelled) setRestoreError(requestError.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [location.state?.result, restoreAttempt]);
+
+  useEffect(() => {
     if (!hasResult || lastSavedResult.current === result) return;
     lastSavedResult.current = result;
     saveBestScore(stats.percentage);
@@ -28,7 +52,25 @@ function Result() {
 
   return (
     <main className="result-page">
-      {hasResult && performance ? (
+      {isLoading ? (
+        <section className="result-card result-card--empty"><p role="status">Restoring your results…</p></section>
+      ) : restoreError && !location.state?.result ? (
+        <section className="result-card result-card--empty" role="alert">
+          <p className="eyebrow">Results unavailable</p>
+          <h1>We couldn’t restore your review.</h1>
+          <p>{restoreError}</p>
+          <Button
+            onClick={() => {
+              setRestoreError("");
+              setLoading(true);
+              setRestoreAttempt((attempt) => attempt + 1);
+            }}
+          >
+            Try again
+          </Button>
+          <Link to="/quiz"><Button variant="ghost">Back to practice</Button></Link>
+        </section>
+      ) : hasResult && performance ? (
         <section className="result-card" aria-labelledby="result-heading">
           <p className="eyebrow">Quiz complete</p>
           <div className="result-score"><strong>{stats.percentage}<small>%</small></strong><span>{performance.title}</span></div>

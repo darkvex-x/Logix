@@ -49,6 +49,101 @@ export function createApp(db, { serveClient = false } = {}) {
     JOIN questions q ON q.id = qq.question_id
     WHERE qq.quiz_id = ? ORDER BY qq.position
   `);
+  const getCurrentAttempt = db.prepare(`
+    SELECT * FROM quiz_attempts
+    WHERE token_hash = ?
+    ORDER BY started_at DESC, rowid DESC
+    LIMIT 1
+  `);
+
+  function buildResult(attempt, timeTaken) {
+    const questions = attemptQuestions.all(attempt.id);
+    const getSubmission = db.prepare(
+      "SELECT selected_option, is_correct FROM submissions WHERE quiz_id = ? AND question_id = ?",
+    );
+    let points = 0;
+    let correct = 0;
+    let skipped = 0;
+    const totalPoints = questions.reduce((sum, question) => sum + question.points, 0);
+    const review = questions.map((question) => {
+      const submission = getSubmission.get(attempt.id, question.id);
+      const isSkipped = !submission || submission.selected_option === null;
+      const isCorrect = Boolean(submission?.is_correct);
+      if (isSkipped) skipped += 1;
+      if (isCorrect) {
+        correct += 1;
+        points += question.points;
+      }
+      return {
+        ...publicQuestion(question),
+        selectedAnswer: submission?.selected_option || "",
+        correctAnswer: question.correct_answer,
+        explanation: question.explanation,
+        isCorrect,
+        skipped: isSkipped,
+      };
+    });
+    return {
+      quizId: attempt.id,
+      questions: review,
+      stats: {
+        correct,
+        wrong: questions.length - correct - skipped,
+        skipped,
+        points,
+        totalPoints,
+        percentage: totalPoints ? Math.round((points / totalPoints) * 100) : 0,
+      },
+      timeTaken,
+    };
+  }
+
+  app.get("/api/quizzes/current", (request, response) => {
+    const token = readCookie(request);
+    if (!token) return response.json({ attempt: null });
+    const attempt = getCurrentAttempt.get(hashToken(token));
+    if (!attempt) return response.json({ attempt: null });
+
+    if (attempt.status === "finished") {
+      const result = buildResult(attempt, attempt.time_taken || 0);
+      return response.json({
+        attempt: { status: "finished", quizId: attempt.id, result },
+      });
+    }
+
+    const feedback = {};
+    const submissions = db.prepare(`
+      SELECT s.question_id, s.selected_option, s.is_correct,
+             q.correct_answer, q.explanation
+      FROM submissions s
+      JOIN questions q ON q.id = s.question_id
+      WHERE s.quiz_id = ?
+    `).all(attempt.id);
+    for (const submission of submissions) {
+      feedback[submission.question_id] = submission.selected_option === null
+        ? { questionId: submission.question_id, skipped: true }
+        : {
+            questionId: submission.question_id,
+            selectedOption: submission.selected_option,
+            isCorrect: Boolean(submission.is_correct),
+            correctAnswer: submission.correct_answer,
+            explanation: submission.explanation,
+          };
+    }
+    return response.json({
+      attempt: {
+        status: "active",
+        quizId: attempt.id,
+        questions: attemptQuestions.all(attempt.id).map(publicQuestion),
+        feedback,
+        startedAt: attempt.started_at,
+        elapsedSeconds: Math.max(
+          0,
+          Math.floor((Date.now() - Date.parse(`${attempt.started_at.replace(" ", "T")}Z`)) / 1000),
+        ),
+      },
+    });
+  });
 
   app.get("/api/categories", (_request, response) => {
     const rows = db
@@ -233,53 +328,20 @@ export function createApp(db, { serveClient = false } = {}) {
   });
 
   app.post("/api/quizzes/:quizId/finish", (request, response) => {
-    const attempt = ownedAttempt(request, response);
-    if (!attempt) return;
-    const questions = attemptQuestions.all(attempt.id);
-    const getSubmission = db.prepare(
-      "SELECT selected_option, is_correct FROM submissions WHERE quiz_id = ? AND question_id = ?",
-    );
-    let points = 0;
-    let correct = 0;
-    let skipped = 0;
-    const totalPoints = questions.reduce((sum, question) => sum + question.points, 0);
-    const review = questions.map((question) => {
-      const submission = getSubmission.get(attempt.id, question.id);
-      const isSkipped = !submission || submission.selected_option === null;
-      const isCorrect = Boolean(submission?.is_correct);
-      if (isSkipped) skipped += 1;
-      if (isCorrect) {
-        correct += 1;
-        points += question.points;
-      }
-      return {
-        ...publicQuestion(question),
-        selectedAnswer: submission?.selected_option || "",
-        correctAnswer: question.correct_answer,
-        explanation: question.explanation,
-        isCorrect,
-        skipped: isSkipped,
-      };
-    });
-    const wrong = questions.length - correct - skipped;
-    const result = {
-      quizId: attempt.id,
-      questions: review,
-      stats: {
-        correct,
-        wrong,
-        skipped,
-        points,
-        totalPoints,
-        percentage: totalPoints ? Math.round((points / totalPoints) * 100) : 0,
-      },
-      timeTaken: Number.isSafeInteger(request.body?.timeTaken) && request.body.timeTaken >= 0
-        ? request.body.timeTaken
-        : 0,
-    };
+    const token = readCookie(request);
+    if (!token) return errorResponse(response, 401, "Quiz session is missing or invalid.");
+    const attempt = getAttempt.get(request.params.quizId, hashToken(token));
+    if (!attempt) return errorResponse(response, 404, "Quiz attempt was not found.");
+    if (attempt.status === "finished") {
+      return response.json(buildResult(attempt, attempt.time_taken || 0));
+    }
+    const timeTaken = Number.isSafeInteger(request.body?.timeTaken) && request.body.timeTaken >= 0
+      ? request.body.timeTaken
+      : 0;
     db.prepare(
-      "UPDATE quiz_attempts SET status = 'finished', finished_at = CURRENT_TIMESTAMP WHERE id = ?",
-    ).run(attempt.id);
+      "UPDATE quiz_attempts SET status = 'finished', finished_at = CURRENT_TIMESTAMP, time_taken = ? WHERE id = ?",
+    ).run(timeTaken, attempt.id);
+    const result = buildResult({ ...attempt, status: "finished" }, timeTaken);
     return response.json(result);
   });
 

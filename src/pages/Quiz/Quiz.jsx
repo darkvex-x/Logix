@@ -8,6 +8,58 @@ import Modal from "../../components/Modal/Modal";
 import { formatTime } from "../../utils/quiz";
 import "./Quiz.css";
 
+const dailyStories = [
+  {
+    title: "The second look",
+    story: "Mira kept missing one turn in a sequence. She slowed down, wrote each step on a scrap of paper, and spotted the pattern hiding in plain sight. The next one felt less like a guess and more like a discovery.",
+    note: "A little patience can reveal a lot.",
+  },
+  {
+    title: "The wrong turn",
+    story: "Arun chose the wrong answer, then traced his thinking back one step at a time. The mistake pointed straight to the rule he had overlooked. He left with something better than a point: a way to see it next time.",
+    note: "Every attempt gives your thinking somewhere to grow.",
+  },
+  {
+    title: "One more question",
+    story: "Before the day began, Leena tried one small puzzle. It took a minute, then another. By the time she closed her notebook, she wasn't faster at everything—she was simply more willing to begin.",
+    note: "Progress often starts smaller than you think.",
+  },
+  {
+    title: "A different angle",
+    story: "Dev was sure a puzzle had no answer. He turned the page sideways, reread the clues, and found a connection he hadn't seen before. The problem hadn't changed. His point of view had.",
+    note: "A fresh angle is a skill you can practice.",
+  },
+  {
+    title: "The quiet pattern",
+    story: "Nila noticed that the best clues in her puzzle were the quiet ones: a repeated gap, a number that appeared twice. Once she learned to look for what stayed the same, the next step came naturally.",
+    note: "Careful noticing is its own kind of momentum.",
+  },
+  {
+    title: "Practice, not perfection",
+    story: "Kabir set out to get every answer right. After a few sessions, he changed his goal: explain one more answer than yesterday. The scores followed, but the confidence came first.",
+    note: "Build understanding one answer at a time.",
+  },
+  {
+    title: "The small breakthrough",
+    story: "A tricky question stalled Isha until she stopped trying to solve the whole thing at once. One clue, one comparison, one next step—and suddenly the pieces fit together.",
+    note: "Big insights are often made of small steps.",
+  },
+];
+
+function getDailyStory() {
+  const now = new Date();
+  const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+  return { ...dailyStories[((day % dailyStories.length) + dailyStories.length) % dailyStories.length], day: now };
+}
+
+function readSavedProgress(quizId) {
+  try {
+    return JSON.parse(localStorage.getItem(`logix-practice-${quizId}`) || "{}");
+  } catch {
+    return {};
+  }
+}
+
 function Quiz() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -27,20 +79,41 @@ function Quiz() {
   const [error, setError] = useState("");
   const [showRestart, setShowRestart] = useState(false);
   const [showFinish, setShowFinish] = useState(false);
+  const [screen, setScreen] = useState("welcome");
+  const [latestResult, setLatestResult] = useState(null);
+  const story = useMemo(() => getDailyStory(), []);
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       try {
-        const categories = await apiRequest("/api/categories");
-        const attempt = await apiRequest("/api/quizzes", {
-          method: "POST",
-          body: JSON.stringify({ category: initialCategory, difficulty: "All", random: false }),
-        });
-        if (!cancelled) {
-          setCatalog(categories);
+        const [categories, current] = await Promise.all([
+          apiRequest("/api/categories"),
+          apiRequest("/api/quizzes/current"),
+        ]);
+        if (cancelled) return;
+        setCatalog(categories);
+        const attempt = current.attempt;
+        if (attempt?.status === "active") {
+          const saved = readSavedProgress(attempt.quizId);
+          const savedIndex = Number.isSafeInteger(saved.index) && saved.index >= 0
+            ? saved.index
+            : 0;
+          const savedElapsed = Number.isSafeInteger(saved.elapsed) && saved.elapsed >= 0
+            ? saved.elapsed
+            : 0;
           setQuizId(attempt.quizId);
           setActiveQuestions(attempt.questions);
+          setFeedback(attempt.feedback || {});
+          setAnswers(saved.answers && typeof saved.answers === "object" && !Array.isArray(saved.answers)
+            ? saved.answers
+            : {});
+          setIndex(Math.min(savedIndex, attempt.questions.length - 1));
+          setElapsed(Math.max(savedElapsed, attempt.elapsedSeconds || 0));
+          setScreen("active");
+        } else if (attempt?.status === "finished") {
+          setLatestResult(attempt.result);
+          setScreen("welcome");
         }
       } catch (requestError) {
         if (!cancelled) setError(requestError.message);
@@ -50,13 +123,25 @@ function Quiz() {
     };
     load();
     return () => { cancelled = true; };
-  }, [initialCategory]);
+  }, []);
 
   useEffect(() => {
-    if (!activeQuestions.length) return undefined;
+    if (screen !== "active" || !quizId) return undefined;
     const id = setInterval(() => setElapsed((seconds) => seconds + 1), 1000);
     return () => clearInterval(id);
-  }, [activeQuestions.length]);
+  }, [screen, quizId]);
+
+  useEffect(() => {
+    if (screen !== "active" || !quizId) return;
+    const pendingAnswers = Object.fromEntries(
+      Object.entries(answers).filter(([id]) => !feedback[id]),
+    );
+    localStorage.setItem(`logix-practice-${quizId}`, JSON.stringify({
+      index,
+      answers: pendingAnswers,
+      elapsed,
+    }));
+  }, [answers, elapsed, feedback, index, quizId, screen]);
 
   const question = activeQuestions[index];
   const answeredCount = Object.keys(feedback).length;
@@ -88,7 +173,9 @@ function Quiz() {
       setAnswers({});
       setFeedback({});
       setElapsed(0);
+      setLatestResult(null);
       setShowRestart(false);
+      setScreen("active");
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -133,6 +220,7 @@ function Quiz() {
         method: "POST",
         body: JSON.stringify({ timeTaken: elapsed }),
       });
+      localStorage.removeItem(`logix-practice-${quizId}`);
       setShowFinish(false);
       navigate("/result", { state: { result } });
     } catch (requestError) {
@@ -149,15 +237,72 @@ function Quiz() {
     return state.isCorrect ? "correct" : "incorrect";
   };
 
-  if (loading && !activeQuestions.length) {
-    return <main className="quiz-page"><div className="quiz-page__content"><p role="status">Preparing your quiz…</p></div></main>;
+  if (loading) {
+    return <main className="quiz-page"><div className="quiz-page__content"><p role="status">Preparing your practice…</p></div></main>;
   }
 
-  if (error && !activeQuestions.length) {
+  if (error && screen !== "active" && !latestResult) {
     return (
       <main className="quiz-page"><div className="quiz-page__content">
-        <section className="empty-state" role="alert"><h1>Quiz unavailable</h1><p>{error}</p><Button onClick={() => startAttempt()}>Try again</Button></section>
+        <section className="empty-state" role="alert"><h1>Practice unavailable</h1><p>{error}</p><Button onClick={() => window.location.reload()}>Try again</Button></section>
       </div></main>
+    );
+  }
+
+  if (screen === "welcome") {
+    const dateLabel = story.day.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+    return (
+      <main className="quiz-page quiz-page--welcome">
+        <div className="quiz-page__content">
+          {error && <p className="quiz-error" role="alert">{error}</p>}
+          <section className="practice-welcome" aria-labelledby="practice-title">
+            <div className="practice-welcome__copy">
+              <p className="practice-eyebrow"><span aria-hidden="true">✳</span> YOUR DAILY MOMENT OF CLARITY</p>
+              <h1 id="practice-title">A little practice.<br /><span>A lot more possibility.</span></h1>
+              <p className="practice-welcome__intro">Make space for a sharper thought. Work through a fresh set of questions, learn from each answer, and let small wins add up.</p>
+              <div className="practice-benefits" aria-label="What practice helps you build">
+                <span><i aria-hidden="true">↗</i> Think more clearly</span>
+                <span><i aria-hidden="true">◎</i> Learn from every answer</span>
+              </div>
+              <div className="practice-welcome__actions">
+                <Button className="practice-start" onClick={() => startAttempt(category, "All", true)} disabled={loading}>
+                  Start practicing <span aria-hidden="true">→</span>
+                </Button>
+                <span className="practice-session-note">A new random set, whenever you're ready.</span>
+              </div>
+              {initialCategory !== "All" && <p className="practice-category-note">Starting from your Crux selection: <strong>{initialCategory}</strong></p>}
+            </div>
+            <aside className="daily-story" aria-labelledby="daily-story-title">
+              <div className="daily-story__topline"><span>THE DAILY SPARK</span><span>{dateLabel}</span></div>
+              <div className="daily-story__mark" aria-hidden="true"><span>“</span><i>✳</i></div>
+              <p className="daily-story__label">A SMALL STORY FOR YOUR NEXT BIG IDEA</p>
+              <h2 id="daily-story-title">{story.title}</h2>
+              <p className="daily-story__text">{story.story}</p>
+              <p className="daily-story__note"><span aria-hidden="true">✦</span> {story.note}</p>
+              <div className="daily-story__index" aria-hidden="true"><span /><span /><span /></div>
+            </aside>
+          </section>
+
+          <section className="practice-method" aria-label="How practice works">
+            <div><span className="practice-method__number">01</span><p><strong>Try a question</strong><small>Take it at your own pace.</small></p></div>
+            <span className="practice-method__divider" aria-hidden="true" />
+            <div><span className="practice-method__number">02</span><p><strong>See the thinking</strong><small>Get clear feedback as you go.</small></p></div>
+            <span className="practice-method__divider" aria-hidden="true" />
+            <div><span className="practice-method__number">03</span><p><strong>Build your rhythm</strong><small>Small steps count.</small></p></div>
+          </section>
+
+          {latestResult && (
+            <section className="practice-last-session" aria-label="Latest completed practice">
+              <div className="practice-last-session__badge" aria-hidden="true">✓</div>
+              <div className="practice-last-session__copy">
+                <span>YOUR LATEST PRACTICE</span>
+                <strong>{latestResult.stats.percentage}% <small>· {latestResult.stats.correct} correct of {latestResult.questions.length}</small></strong>
+              </div>
+              <Button variant="secondary" onClick={() => navigate("/result", { state: { result: latestResult } })}>Review answers <span aria-hidden="true">→</span></Button>
+            </section>
+          )}
+        </div>
+      </main>
     );
   }
 

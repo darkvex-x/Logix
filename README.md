@@ -45,8 +45,14 @@ explanation, category, and points. Missing IDs are omitted.
 question prompts/options, and sets an HttpOnly, SameSite cookie. Submit one
 selected option per question through
 `POST /api/quizzes/:quizId/answers`; skipped questions remain unanswered until
-the final review. `POST /api/quizzes/:quizId/finish` calculates results and
-returns the answer review.
+the final review. `GET /api/quizzes/current` restores the attempt owned by that
+cookie, including feedback only for submitted questions, or the latest finished
+review. `POST /api/quizzes/:quizId/finish` calculates and stores results; repeat
+finish requests return the same review.
+
+The browser stores only the active question index, elapsed time, and
+unsubmitted selections in local storage, keyed to the attempt ID. Submitted
+feedback and completed reviews are restored from the server.
 
 Correct answers and explanations are stored only in the server database and
 are not part of the frontend source or public category response. They are

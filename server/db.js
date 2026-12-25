@@ -25,7 +25,8 @@ export function createDatabase(filename) {
       token_hash TEXT NOT NULL UNIQUE,
       status TEXT NOT NULL DEFAULT 'active',
       started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      finished_at TEXT
+      finished_at TEXT,
+      time_taken INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS quiz_questions (
       quiz_id TEXT NOT NULL REFERENCES quiz_attempts(id),
@@ -43,6 +44,10 @@ export function createDatabase(filename) {
         REFERENCES quiz_questions(quiz_id, question_id)
     );
   `);
+  const attemptColumns = db.prepare("PRAGMA table_info(quiz_attempts)").all();
+  if (!attemptColumns.some((column) => column.name === "time_taken")) {
+    db.exec("ALTER TABLE quiz_attempts ADD COLUMN time_taken INTEGER NOT NULL DEFAULT 0");
+  }
 
   const count = db.prepare("SELECT COUNT(*) AS count FROM questions").get();
   if (count.count === 0) {

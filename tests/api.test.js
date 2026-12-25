@@ -54,6 +54,83 @@ test("public category catalog contains aggregates, not question content", async 
   assert.equal((await request("/api/questions")).status, 404);
 });
 
+test("current attempt is empty without an owned session", async () => {
+  const response = await request("/api/quizzes/current");
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { attempt: null });
+});
+
+test("current attempt chooses the newest attempt when start times match", async () => {
+  const first = await startQuiz({ category: "Number Series" });
+  const second = await startQuiz({ category: "Number Series" });
+  db.prepare(
+    "UPDATE quiz_attempts SET started_at = ? WHERE id IN (?, ?)",
+  ).run("2026-01-01 12:00:00", first.payload.quizId, second.payload.quizId);
+
+  const response = await request("/api/quizzes/current", {
+    headers: { Cookie: second.cookie },
+  });
+  const { attempt } = await response.json();
+  assert.equal(attempt.quizId, second.payload.quizId);
+});
+
+test("current attempt restores submitted feedback but hides answers for unanswered questions", async () => {
+  const { cookie, payload } = await startQuiz({ random: true });
+  const firstQuestion = payload.questions[0];
+  const answer = await request(`/api/quizzes/${payload.quizId}/answers`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: cookie },
+    body: JSON.stringify({
+      questionId: firstQuestion.id,
+      selectedOption: firstQuestion.options[0],
+    }),
+  });
+  assert.equal(answer.status, 200);
+
+  const restoredResponse = await request("/api/quizzes/current", {
+    headers: { Cookie: cookie },
+  });
+  const { attempt } = await restoredResponse.json();
+  assert.equal(attempt.status, "active");
+  assert.equal(attempt.quizId, payload.quizId);
+  assert.deepEqual(attempt.questions.map(({ id }) => id), payload.questions.map(({ id }) => id));
+  assert.ok(Number.isInteger(attempt.elapsedSeconds));
+  assert.ok(attempt.feedback[firstQuestion.id].correctAnswer);
+  assert.ok(attempt.feedback[firstQuestion.id].explanation);
+  const unanswered = attempt.questions.find(({ id }) => id !== firstQuestion.id);
+  if (unanswered) {
+    assert.equal(unanswered.correctAnswer, undefined);
+    assert.equal(unanswered.explanation, undefined);
+    assert.equal(attempt.feedback[unanswered.id], undefined);
+  }
+});
+
+test("current attempt restores finished review from server data", async () => {
+  const { cookie, payload } = await startQuiz({ category: "Number Series" });
+  const finish = await request(`/api/quizzes/${payload.quizId}/finish`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: cookie },
+    body: JSON.stringify({ timeTaken: 23 }),
+  });
+  const finishedResult = await finish.json();
+  assert.equal(finish.status, 200);
+
+  const repeatedFinish = await request(`/api/quizzes/${payload.quizId}/finish`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Cookie: cookie },
+    body: JSON.stringify({ timeTaken: 99 }),
+  });
+  assert.deepEqual(await repeatedFinish.json(), finishedResult);
+
+  const current = await request("/api/quizzes/current", {
+    headers: { Cookie: cookie },
+  });
+  const { attempt } = await current.json();
+  assert.equal(attempt.status, "finished");
+  assert.equal(attempt.quizId, payload.quizId);
+  assert.deepEqual(attempt.result, finishedResult);
+});
+
 test("bookmark lookup returns answer details only for requested records", async () => {
   const response = await request("/api/bookmarks", {
     method: "POST",

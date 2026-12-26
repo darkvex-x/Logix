@@ -48,7 +48,7 @@ function Contact() {
         <label>
           Message
           <textarea
-            rows="5"
+            rows="3"
             value={form.message}
             onChange={(e) => setForm({ ...form, message: e.target.value })}
             required

@@ -10,6 +10,8 @@ import Login from "../pages/Login/Login";
 import Signup from "../pages/Signup/Signup";
 import Dashboard from "../pages/Dashboard/Dashboard";
 import NotFound from "../pages/NotFound/NotFound";
+import ThinkingLab from "../pages/ThinkingLab/ThinkingLab";
+import Interviews from "../pages/Interviews/Interviews";
 
 function AppRoutes() {
   return (
@@ -20,6 +22,10 @@ function AppRoutes() {
           <Route path="/crux" element={<Crux />} />
           <Route path="/questions" element={<Navigate to="/crux" replace />} />
           <Route path="/quiz" element={<Quiz />} />
+          <Route path="/thinking-lab" element={<ThinkingLab />} />
+          <Route path="/thinking-lab/:slug" element={<ThinkingLab />} />
+          <Route path="/interviews" element={<Interviews />} />
+          <Route path="/interviews/:interviewId" element={<Interviews />} />
           <Route path="/result" element={<Result />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />

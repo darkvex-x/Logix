@@ -25,6 +25,53 @@
     var(--bg);
 }
 
+.quiz-page--welcome {
+  display: grid;
+  height: calc(100vh - 4.5rem);
+  height: calc(100dvh - 4.5rem);
+  min-height: 0;
+  padding: 0.65rem 1rem;
+  align-items: center;
+}
+
+.quiz-page--welcome ~ .footer {
+  display: none;
+}
+
+.quiz-page--welcome .practice-welcome {
+  gap: clamp(1rem, 4vw, 3rem);
+  padding: 0.5rem 0 0.85rem;
+}
+
+.quiz-page--welcome .daily-story {
+  min-height: 0;
+  padding: 1.15rem;
+}
+
+.quiz-page--welcome .daily-story__mark {
+  height: 3.25rem;
+  margin-top: 0.3rem;
+}
+
+.quiz-page--welcome .daily-story__mark span {
+  height: 3.25rem;
+  font-size: 4.5rem;
+}
+
+.quiz-page--welcome .daily-story__mark i {
+  width: 2.3rem;
+  height: 2.3rem;
+}
+
+.quiz-page--welcome .daily-story__text {
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.quiz-page--welcome .practice-method {
+  padding: 0.7rem 0.9rem;
+}
+
 .practice-welcome {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(17rem, 0.85fr);
@@ -679,6 +726,68 @@
 }
 
 @media (max-width: 600px) {
+  .quiz-page--welcome {
+    padding: 0.5rem 0.75rem;
+  }
+  .quiz-page--welcome .practice-welcome {
+    gap: 0.55rem;
+    padding: 0 0 0.65rem;
+  }
+  .quiz-page--welcome .practice-welcome__copy h1 {
+    font-size: clamp(1.75rem, 8vw, 2.4rem);
+  }
+  .quiz-page--welcome .practice-welcome__intro {
+    margin: 0.45rem 0;
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+  .quiz-page--welcome .practice-benefits,
+  .quiz-page--welcome .practice-session-note,
+  .quiz-page--welcome .practice-method {
+    display: none;
+  }
+  .quiz-page--welcome .practice-welcome__actions {
+    margin-top: 0.55rem;
+  }
+  .quiz-page--welcome .daily-story {
+    padding: 0.75rem 0.85rem;
+  }
+  .quiz-page--welcome .daily-story__mark {
+    height: 1.9rem;
+    margin-top: 0.15rem;
+  }
+  .quiz-page--welcome .daily-story__mark span {
+    height: 2.1rem;
+    font-size: 3.2rem;
+  }
+  .quiz-page--welcome .daily-story__mark i {
+    width: 1.8rem;
+    height: 1.8rem;
+    font-size: 0.9rem;
+  }
+  .quiz-page--welcome .daily-story__label {
+    margin: 0.15rem 0 0.3rem;
+    font-size: 0.5rem;
+  }
+  .quiz-page--welcome .daily-story h2 {
+    font-size: 1.05rem;
+  }
+  .quiz-page--welcome .daily-story__text {
+    margin-top: 0.3rem;
+    font-size: 0.72rem;
+    line-height: 1.35;
+  }
+  .quiz-page--welcome .daily-story__note {
+    margin-top: 0.45rem;
+    font-size: 0.68rem;
+  }
+  .quiz-page--welcome .daily-story__index {
+    display: none;
+  }
+  .quiz-page--welcome .practice-last-session {
+    margin-top: 0.45rem;
+    padding: 0.5rem;
+  }
   .practice-welcome {
     grid-template-columns: 1fr;
     gap: 1.75rem;

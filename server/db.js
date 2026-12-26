@@ -1,9 +1,18 @@
 import Database from "better-sqlite3";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import {
+  getChallengeContent,
+  importChallengeCatalog,
+  readChallengeCatalog,
+} from "./challenge-content.js";
+import { runMigrations } from "./migrations.js";
 
 const seedQuestions = JSON.parse(
   readFileSync(new URL("./questions.json", import.meta.url), "utf8"),
+);
+const seedChallenges = readChallengeCatalog(
+  new URL("./challenges.json", import.meta.url),
 );
 
 export function createDatabase(filename) {
@@ -48,6 +57,7 @@ export function createDatabase(filename) {
   if (!attemptColumns.some((column) => column.name === "time_taken")) {
     db.exec("ALTER TABLE quiz_attempts ADD COLUMN time_taken INTEGER NOT NULL DEFAULT 0");
   }
+  runMigrations(db);
 
   const count = db.prepare("SELECT COUNT(*) AS count FROM questions").get();
   if (count.count === 0) {
@@ -68,6 +78,43 @@ export function createDatabase(filename) {
     });
     seed(seedQuestions);
   }
+
+  const findChallenge = db.prepare("SELECT id, slug FROM challenges WHERE id = ? OR slug = ?");
+  const missingChallenges = [];
+  for (const challenge of seedChallenges) {
+    const existing = findChallenge.get(challenge.id, challenge.slug);
+    if (!existing) {
+      missingChallenges.push(challenge);
+    } else if (existing.id !== challenge.id || existing.slug !== challenge.slug) {
+      throw new Error(`Seed challenge ID or slug conflicts with existing content: ${challenge.id}.`);
+    }
+  }
+  if (missingChallenges.length) {
+    importChallengeCatalog(db, missingChallenges);
+  }
+
+  const seedById = new Map(seedChallenges.map((challenge) => [challenge.id, challenge]));
+  const backfillInterviewDetails = db.prepare(`
+    UPDATE challenges SET interview_follow_up = ?, interview_constraint = ?
+    WHERE id = ? AND interview_follow_up = '' AND interview_constraint = ''
+  `);
+  const challengeIds = db.prepare("SELECT id FROM challenges").all();
+  const backfillRevisions = db.transaction(() => {
+    for (const { id } of challengeIds) {
+      const seed = seedById.get(id);
+      if (seed) {
+        backfillInterviewDetails.run(seed.interviewFollowup, seed.interviewConstraint, id);
+      }
+      const content = getChallengeContent(db, id);
+      db.prepare(`
+        INSERT OR IGNORE INTO challenge_content_revisions
+          (challenge_id, content_version, content_json, review_status, reviewed_at)
+        SELECT ?, ?, ?, review_status, CURRENT_TIMESTAMP
+        FROM challenges WHERE id = ? AND content_version = ?
+      `).run(id, content.version, JSON.stringify(content), id, content.version);
+    }
+  });
+  backfillRevisions();
 
   return db;
 }

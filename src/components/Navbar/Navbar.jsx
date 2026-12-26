@@ -37,7 +37,10 @@ function Navbar() {
           Crux
         </NavLink>
         <NavLink to="/quiz" onClick={closeMenu}>
-          Practice
+          LogicDrills
+        </NavLink>
+        <NavLink to="/thinking-lab" onClick={closeMenu}>
+          Logix Lab
         </NavLink>
         <NavLink to="/about" onClick={closeMenu}>
           About

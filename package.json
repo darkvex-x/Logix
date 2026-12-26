@@ -11,6 +11,12 @@
     "build": "vite build",
     "lint": "eslint .",
     "test": "node --test",
+    "content:validate": "node server/content-cli.js validate",
+    "content:export": "node server/content-cli.js export",
+    "content:stage": "node server/content-cli.js stage",
+    "content:queue": "node server/content-cli.js queue",
+    "content:review": "node server/content-cli.js review",
+    "content:publish": "node server/content-cli.js publish",
     "preview": "vite preview"
   },
   "dependencies": {
